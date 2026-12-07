@@ -21,6 +21,15 @@
 - Open-redirect protection on auth callback and `next` parameters. Article bodies render as plain text only (no HTML injection).
 - Automated monitor (hourly) for stale data sources, overdue work and projects, stale approvals, revenue drops and unusual amounts.
 
+## Workflow controls (migration 0008)
+- Approval chains are snapshotted on every request; editing a template never changes requests already in flight.
+- No self-approval, one person cannot supply two steps, steps run in order, rejections need a reason, decisions are append-only.
+- Department-aware approvers: a role scoped to a department approves only that department's requests.
+- Delegation: at most 30 days, active window is start-inclusive and end-exclusive, never applies to privileged-role steps, never to the delegator's own requests, and records who a decision was made on behalf of.
+- Changing a chain that involves a privileged role (CEO, CFO, CTO, COO) is reserved for the Founder and CEO.
+- Missed deadlines escalate once: an alert and a notification to the CEO.
+- Search returns only groups the searcher may view; confidential documents are filtered by their own permission.
+
 ## Known limits (be aware before production)
 - Rate limiting and failed-login counters are in-memory per server instance. Behind multiple instances or serverless cold starts they are weaker; move them to Redis/Upstash before heavy traffic. Supabase Auth has its own limits as a second layer.
 - Rate limiter is in-memory (per instance). Use Redis/Upstash if you run more than one instance.

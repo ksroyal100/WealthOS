@@ -1,0 +1,14 @@
+name: Scheduled reports
+on:
+  schedule: [{ cron: '0 6 * * *' }]     # 06:00 UTC daily; the route adds weekly (Mon) and monthly (1st)
+  workflow_dispatch:
+permissions:
+  contents: read          # least privilege: workflows never need to write to the repo
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call report endpoint
+        run: |
+          curl --fail --silent --show-error -X POST "${{ secrets.APP_URL }}/api/cron/reports" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"

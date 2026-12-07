@@ -5,9 +5,10 @@ Next.js 16, React 19, TypeScript, Tailwind, Supabase (Auth + Postgres), Zod, Rea
 Built as additive files for an existing repo. It was written without access to your repository, so run the audit steps below before merging.
 
 ## Install into your repo
+0. Run migrations through **0009** (adds the shared rate limiter). Set `TRUSTED_PROXY_HOPS` if you are not on Vercel (see docs/PRODUCTION_AUDIT.md).
 1. Compare `package.json`, `proxy.ts`, `next.config.ts` and `app/layout.tsx` with yours and merge rather than overwrite.
 2. `npm install`
-3. Staging DB first: run every file in `supabase/migrations/` in order (0001 to 0007). Then follow `docs/SUPABASE_SETUP.md`.
+3. Staging DB first: run every file in `supabase/migrations/` in order (0001 to 0008). Then follow `docs/SUPABASE_SETUP.md`.
    - 0002 creates `public.catalog_products`, `public.catalog_plans`, `public.publications`. Rename if those names exist.
 4. Supabase > API > Exposed schemas: add `cc` (access remains service_role only).
 5. Run `supabase/tests/authz.sql` on staging.
@@ -49,8 +50,8 @@ Modern, Apple-inspired system: SF Pro on Apple devices (Inter elsewhere), froste
 ## Feature map
 - **Public website (editorial design):** home, About, Mission and vision, Leadership, Corporate structure, Business divisions, WealthOS Technology, WealthOS Media (Financial Education, Business, Technology, Research), Marketplace and product pages, Pricing, Newsroom and press releases, Research, Careers, Partnerships, Investor and corporate information, Contact and business inquiries, Help center, Security and trust center, Privacy, Terms, Accessibility. Pages with nothing published show an honest empty state.
 - **Customer portal:** overview, subscriptions, billing and orders, security (two-step verification, password), support requests (private threads), profile and privacy.
-- **Command Center (grouped by department):** Corporate (structure, leadership, website content with review workflow); Finance (ledger, receivables and payables, invoices, budgets, vendors, multi-level approvals, currency and consolidation, banking placeholder); Product and engineering (products, projects, releases, deployments, incidents, technical docs); People (directory, recruitment, leave); Growth (companies, pipeline, partnerships, inquiries, campaigns, media); Legal (private documents with versions); Customers (support); Administration (access and team, reports, audit log).
+- **Command Center (grouped by department): Operations (My work queue, Requests with configurable approval chains, Departments with their own workspaces, Workflow templates, company-wide search with Ctrl K, company pulse);** Corporate (structure, leadership, website content with review workflow); Finance (ledger, receivables and payables, invoices, budgets, vendors, multi-level approvals, currency and consolidation, banking placeholder); Product and engineering (products, projects, releases, deployments, incidents, technical docs); People (directory, recruitment, leave); Growth (companies, pipeline, partnerships, inquiries, campaigns, media); Legal (private documents with versions); Customers (support); Administration (access and team, reports, audit log).
 - **Security and governance in the database:** permissions, scoped roles, overrides, role administration, multi-level approvals, content workflow, leave decisions, immutable audit and revision records.
-- **Quality gates (all run in CI):** typecheck, 56 unit and accessibility tests, dependency audit (0 known vulnerabilities), production build, 33 HTTP smoke tests, database security tests, browser end-to-end tests.
+- **Quality gates (all run in CI):** typecheck, 105 unit and accessibility tests, dependency audit (0 known vulnerabilities), production build, 35 HTTP smoke tests, five database security suites (`scripts/db-test.sh`), browser end-to-end tests.
 
 See `docs/AUDIT_AND_ROADMAP.md` for the honest status of every requirement.

@@ -20,6 +20,7 @@ export default async function Projects() {
   const { data: tasks } = ids.length ? await db.from('tasks').select('*').in('project_id', ids).order('due_on', { ascending: true, nullsFirst: false }) : { data: [] as any[] };
   const [cp, ct, et] = await Promise.all([can(staff, 'projects', 'create'), can(staff, 'tasks', 'create'), can(staff, 'tasks', 'edit')]);
   const today = new Date().toISOString().slice(0, 10);
+  const { data: units } = await db.from('org_units').select('slug,name').in('kind', ['division', 'department', 'team']).order('name');
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -44,7 +45,7 @@ export default async function Projects() {
           </Card>);
       })}
       {cp && <Card title="New project"><form action={createProject} className="grid gap-3 md:grid-cols-4">
-        <Field label="Name"><input required name="name" className={inputCls} /></Field><Field label="Deadline"><input type="date" name="due_on" className={inputCls} /></Field>
+        <Field label="Name"><input required name="name" className={inputCls} /></Field><Field label="Deadline"><input type="date" name="due_on" className={inputCls} /></Field><Field label="Department"><select name="org_unit" className={inputCls}><option value="">None</option>{(units ?? []).map((u: any) => <option key={u.slug} value={u.slug}>{u.name}</option>)}</select></Field>
         <Field label="Description"><input name="description" className={inputCls} /></Field><button className={btnCls}>Create project</button></form></Card>}
     </div>
   );

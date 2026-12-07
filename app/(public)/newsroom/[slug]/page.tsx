@@ -1,3 +1,4 @@
+import { jsonLd } from '@/lib/json-ld';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -16,7 +17,7 @@ export default async function NewsItem({ params }: { params: Promise<{ slug: str
   const ld = { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: d.title, datePublished: d.published_at, publisher: { '@type': 'Organization', name: 'WealthOS' }, ...(d.summary ? { description: d.summary } : {}) };
   return (
     <article className="sec"><div className="wrap article">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
       <Link href="/newsroom" className="back">Newsroom</Link>
       <div style={{ color: 'var(--acc)', fontWeight: 600, marginTop: 12 }}>{d.type === 'press_release' ? 'Press release' : 'Announcement'} · {fmtLong(d.published_at)}</div>
       <h1 className="title" style={{ fontSize: 'clamp(2rem,4.5vw,3.2rem)', margin: '8px 0 20px' }}>{d.title}</h1>

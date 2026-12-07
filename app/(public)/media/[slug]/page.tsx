@@ -1,3 +1,4 @@
+import { jsonLd } from '@/lib/json-ld';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -27,7 +28,7 @@ export default async function MediaSlug({ params }: { params: Promise<{ slug: st
   const ld = { '@context': 'https://schema.org', '@type': 'Article', headline: a.title, ...(a.at ? { datePublished: a.at } : {}), ...(a.author ? { author: { '@type': 'Person', name: a.author } } : {}), publisher: { '@type': 'Organization', name: 'WealthOS' } };
   return (
     <article className="sec"><div className="wrap article">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
       <Link href="/media" className="back">WealthOS Media</Link>
       <div style={{ color: 'var(--acc)', fontWeight: 600, marginTop: 12 }}>{a.label}{a.at ? ` · ${fmtLong(a.at)}` : ''}</div>
       <h1 className="title" style={{ fontSize: 'clamp(2rem,4.5vw,3.2rem)', margin: '8px 0 12px' }}>{a.title}</h1>

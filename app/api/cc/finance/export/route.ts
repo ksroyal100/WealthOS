@@ -3,7 +3,7 @@ import { admin } from '@/lib/supabase/admin';
 
 const cell = (v: unknown) => {
   let s = String(v ?? '');
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;                 // neutralise spreadsheet formula injection
+  if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`;   // genuine negative numbers stay numeric                 // neutralise spreadsheet formula injection
   return `"${s.replace(/"/g, '""')}"`;
 };
 

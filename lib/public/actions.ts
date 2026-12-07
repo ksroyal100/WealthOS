@@ -1,19 +1,21 @@
 'use server';
 import { headers } from 'next/headers';
+import { clientIp } from '@/lib/client-ip';
 import { z } from 'zod';
 import { admin } from '@/lib/supabase/admin';
 import { sessionClient } from '@/lib/supabase/server';
 import { rateLimit } from '@/lib/rate-limit';
+import { rateLimitShared } from '@/lib/rate-limit-shared';
 import { run, ok, clean, type State } from '@/lib/cc/kit';
 
-async function ip() { const h = await headers(); return h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? h.get('x-real-ip') ?? 'unknown'; }
+async function ip() { return clientIp(await headers()); }
 
 /** Public business-inquiry form: validated, rate limited, with a honeypot field. Stored privately; nothing is echoed publicly. */
 export async function submitInquiry(_: State, fd: FormData): Promise<State> {
   return run(async () => {
     if (fd.get('website')) return ok('Thank you. We will be in touch.');                  // honeypot: bots fill hidden fields
     const v = z.object({ name: z.string().min(2, 'Enter your name').max(120), email: z.string().email('Enter a valid email'), topic: z.enum(['general', 'partnership', 'press', 'investor', 'careers', 'support']), message: z.string().min(10, 'Please write at least a sentence').max(4000) }).parse(clean(fd));
-    if (!rateLimit(`inq:${await ip()}`, 5, 60 * 60_000)) throw new Error('Too many messages from this connection. Please try again later.');
+    if (!(await rateLimitShared(`inq:${await ip()}`, 5, 60 * 60_000))) throw new Error('Too many messages from this connection. Please try again later.');
     const db = admin();
     must2(await db.from('inquiries').insert(v));
     const { error } = await db.from('alerts').insert({ severity: 'info', kind: 'new_inquiry', message: 'New business inquiry received', source: 'contact' });

@@ -18,9 +18,17 @@ suite('HTTP smoke tests against a running server', { timeout: T }, () => {
     const r = await get('/'); const csp = r.headers.get('content-security-policy') ?? '';
     expect(csp).toContain("frame-ancestors 'none'"); expect(csp).not.toContain('unsafe-eval'); expect(r.headers.get('x-content-type-options')).toBe('nosniff'); expect(r.headers.get('strict-transport-security')).toBeTruthy(); expect(r.headers.get('x-powered-by')).toBeNull();
   });
+  it('customer data export and billing portal require sign-in', async () => {
+    expect((await get('/api/account/export')).status).toBe(401);
+    expect((await get('/api/account/billing-portal', { method: 'POST', headers: { origin: BASE! } })).status).toBeGreaterThanOrEqual(401);
+  });
+  it('hardened headers: object-src none, COOP, upgrade-insecure-requests', async () => {
+    const r = await get('/'); const csp = r.headers.get('content-security-policy') ?? '';
+    expect(csp).toContain("object-src 'none'"); expect(csp).toContain('upgrade-insecure-requests'); expect(r.headers.get('cross-origin-opener-policy')).toBe('same-origin');
+  });
   it('the staff portal and its APIs are closed to anonymous visitors', async () => {
-    for (const p of ['/command-center', '/command-center/finance', '/command-center/hr', '/command-center/legal', '/command-center/cms', '/command-center/team']) { const r = await get(p); expect([301, 302, 303, 307, 308]).toContain(r.status); expect(r.headers.get('location') ?? '').toContain('/command-center/login'); }
-    for (const p of ['/api/cc/health', '/api/cc/finance/export', '/api/cc/documents/00000000-0000-4000-8000-000000000000/download']) expect((await get(p)).status).toBe(401);
+    for (const p of ['/command-center', '/command-center/finance', '/command-center/hr', '/command-center/legal', '/command-center/cms', '/command-center/team', '/command-center/work', '/command-center/workflow', '/command-center/workflow/templates', '/command-center/departments', '/command-center/departments/finance']) { const r = await get(p); expect([301, 302, 303, 307, 308]).toContain(r.status); expect(r.headers.get('location') ?? '').toContain('/command-center/login'); }
+    for (const p of ['/api/cc/health', '/api/cc/search?q=test', '/api/cc/finance/export', '/api/cc/documents/00000000-0000-4000-8000-000000000000/download']) expect((await get(p)).status).toBe(401);
     expect((await get('/api/cc/reports', { method: 'POST' })).status).toBe(401);
   });
   it('customer pages require sign-in and never leak data', async () => {

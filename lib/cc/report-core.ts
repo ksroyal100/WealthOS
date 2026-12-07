@@ -52,3 +52,13 @@ export function reportToText(kind: string, p: any): string {
   lines.push(`Open alerts: ${p.alerts.length}`);
   return lines.join('\n');
 }
+
+export function departmentToText(p: any): string {
+  return [`WealthOS department report: ${p.unit}`, `Period: ${p.period.start} to ${p.period.end}`, '',
+    `People: ${p.people.total} on record (${p.people.active} active, ${p.people.onboarding} onboarding, ${p.people.on_leave} on leave)`,
+    `Open positions: ${p.positions.open_positions} (headcount ${p.positions.open_headcount})`,
+    `Projects: ${p.projects.total} total, ${p.projects.active} active, ${p.projects.past_deadline} past deadline`,
+    `Tasks: ${p.tasks.open} open, ${p.tasks.overdue} overdue, ${p.tasks.completed_in_period} completed in the period`,
+    `Documents: ${p.documents.expiring_within_60_days} expiring within 60 days, ${p.documents.expired_but_active} expired but still marked active`,
+    `Requests: ${p.requests.submitted} submitted (${p.requests.pending} pending, ${p.requests.approved} approved, ${p.requests.rejected} rejected)`].join('\n');
+}

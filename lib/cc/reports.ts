@@ -64,3 +64,37 @@ export async function emailReport(kind: ReportKind, reportId: string, text: stri
   await db.from('audit_log').insert({ action: 'email', resource: 'report', record_id: reportId, outcome: res.ok ? 'success' : 'error', meta: { kind } });
   return { sent: res.ok };
 }
+
+/** Department report from verified records for one unit and everything below it. Covers the last 30 days. */
+export async function buildDepartmentReport(unitId: string, actor: string | null) {
+  const db = admin();
+  const ids = ((await db.rpc('org_subtree', { p_unit: unitId })).data as string[] | null) ?? [unitId];
+  const end = new Date().toISOString().slice(0, 10); const start = new Date(Date.now() - 30 * 86400_000).toISOString().slice(0, 10); const soon = new Date(Date.now() + 60 * 86400_000).toISOString().slice(0, 10);
+  const { data: unit } = await db.from('org_units').select('name,slug').eq('id', unitId).single();
+  const [emps, positions, projects, docs, reqs] = await Promise.all([
+    db.from('hr_employees').select('employment_status').in('org_unit_id', ids),
+    db.from('hr_positions').select('headcount,status').in('org_unit_id', ids),
+    db.from('projects').select('id,status,due_on').in('org_unit_id', ids),
+    db.from('documents').select('status,expires_on').in('org_unit_id', ids).eq('status', 'active').lte('expires_on', soon),
+    db.from('wf_requests').select('status,created_at').in('org_unit_id', ids).gte('created_at', `${start}T00:00:00Z`),
+  ]);
+  const pIds = (projects.data ?? []).map((p: any) => p.id);
+  const tasks = pIds.length ? await db.from('tasks').select('status,due_on,completed_at').in('project_id', pIds) : { data: [] as any[] };
+  const count = (rows: any[] | null, f: (r: any) => boolean) => (rows ?? []).filter(f).length;
+  const payload = {
+    period: { start, end }, unit: unit?.name,
+    people: { total: (emps.data ?? []).length, active: count(emps.data, (e) => e.employment_status === 'active'), onboarding: count(emps.data, (e) => e.employment_status === 'onboarding'), on_leave: count(emps.data, (e) => e.employment_status === 'on_leave') },
+    positions: { open_positions: count(positions.data, (p) => p.status === 'open'), open_headcount: (positions.data ?? []).filter((p: any) => p.status === 'open').reduce((n: number, p: any) => n + p.headcount, 0) },
+    projects: { total: (projects.data ?? []).length, active: count(projects.data, (p) => p.status === 'active'), past_deadline: count(projects.data, (p) => p.due_on && p.due_on < end && p.status !== 'done') },
+    tasks: { open: count(tasks.data, (t) => t.status !== 'done'), overdue: count(tasks.data, (t) => t.status !== 'done' && t.due_on && t.due_on < end), completed_in_period: count(tasks.data, (t) => t.completed_at && t.completed_at >= `${start}T00:00:00Z`) },
+    documents: { expiring_within_60_days: count(docs.data, (d) => d.expires_on >= end), expired_but_active: count(docs.data, (d) => d.expires_on < end) },
+    requests: { submitted: (reqs.data ?? []).length, pending: count(reqs.data, (r) => r.status === 'pending'), approved: count(reqs.data, (r) => r.status === 'approved'), rejected: count(reqs.data, (r) => r.status === 'rejected') },
+  };
+  const sources = { generated_at: new Date().toISOString(), tables: ['hr_employees', 'hr_positions', 'projects', 'tasks', 'documents', 'wf_requests'], unit_ids: ids.length };
+  const existing = await db.from('reports').select('id').eq('kind', 'department').eq('period_start', start).eq('org_unit_id', unitId).maybeSingle();
+  const row = { kind: 'department', period_start: start, period_end: end, generated_at: new Date().toISOString(), generated_by: actor, payload, sources, org_unit_id: unitId };
+  const saved = existing.data ? await db.from('reports').update(row).eq('id', existing.data.id).select('id').single() : await db.from('reports').insert(row).select('id').single();
+  if (saved.error) throw new Error('report save failed');
+  await db.from('audit_log').insert({ actor_id: actor, action: 'generate', resource: 'report', record_id: saved.data.id, outcome: 'success', meta: { kind: 'department', unit: unit?.slug } });
+  return { id: saved.data.id as string, payload };
+}

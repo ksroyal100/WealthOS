@@ -74,5 +74,8 @@ export async function runMonitor(now = new Date()) {
     if (!ex) { await db.from('notifications').insert({ user_id: t.assignee_id, title: 'Deadline reminder', body }); reminded++; }
   }
   summary.reminders_sent = reminded;
+
+  // 9. Workflow steps past their deadline are escalated once (alert + CEO notification)
+  const esc = await db.rpc('wf_escalate_overdue'); summary.workflow_escalated = (esc.data as number | null) ?? 0;
   return summary;
 }

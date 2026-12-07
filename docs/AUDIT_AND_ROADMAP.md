@@ -6,10 +6,10 @@ This file is the honest status. "Verified" means a test I ran passed. "Built, no
 | Gate | Result |
 |---|---|
 | Type check | passes |
-| Unit, contrast and accessibility tests | 56 pass (axe on rendered pages; contrast read from the real stylesheet; document policy; CMS routing; error messages; KPIs; Stripe signatures) |
-| Production build | passes, 39 static pages generated |
+| Unit, contrast and accessibility tests | 99 pass (axe on rendered pages and the Command Center navigation; contrast read from the real stylesheet; every navigation link has a real page and a real permission; search input handling; document policy; CMS routing; error messages; KPIs; Stripe signatures) |
+| Production build | passes |
 | HTTP smoke tests against the production server | 33 pass (26 public pages each have one h1, skip link, main landmark; staff portal and APIs closed to anonymous visitors; customer pages require sign-in; machine endpoints refuse unsigned calls; security headers; CSP has no eval; robots and sitemap) |
-| Database tests on real Postgres 16 | 3 suites pass: authz (approvals, customers), corporate (structure, leadership verification, CMS workflow), governance (roles, overrides, multi-level approvals, FX, aging, HR, documents, incident alerts, support isolation) |
+| Database tests on real Postgres 16 | 4 suites pass through `scripts/db-test.sh`, which fails on any error or connection problem: authz, corporate, governance, and workflow (approval chains, thresholds, department scope, separation of duties, delegation limits, template governance, SLA escalation, immutability) |
 | Dependency audit | 0 known vulnerabilities, including dev dependencies |
 
 ## Requirement status
@@ -20,7 +20,9 @@ This file is the honest status. "Verified" means a test I ran passed. "Built, no
 | Leadership (verified, appointed, public only with a second person's verification) | Verified in the database; screen built, not verified in a browser |
 | Corporate CMS (draft, review, approve, schedule, publish, unpublish, preview, revisions) | Workflow verified in the database; screens built, not verified in a browser. No revision restore or diff view yet. |
 | RBAC: 13 roles, custom roles, overrides with expiry, role changes with history, no self-grant, no privilege escalation, last-CEO protection | Verified in the database |
-| Department-scoped roles | Enforced by `has_permission_in_unit` (verified). **Gap:** the Command Center screens still check company-wide permission, so a role limited to one department does not yet unlock pages. Product-scoped checks are used by engineering and product screens. |
+| Department-scoped roles | Enforced by `has_permission_in_unit` (verified) and now used by the **Departments** workspaces and department reports, so a department manager sees their own department. **Remaining gap:** the other module screens (finance, HR lists, and so on) still check company-wide permission. |
+| Corporate workflow engine: request types with configurable approval chains, amount thresholds, department-aware approvers, deadlines with escalation, delegation, immutable decisions | Rules verified in the database (workflow suite). Screens built (Requests, request detail, templates, My work), not verified in a browser. |
+| My work, company-wide search (Ctrl K) filtered by permission, company pulse dashboard | Built; search input handling and navigation unit-tested; not verified in a browser. |
 | Finance: ledger, invoices, budgets, vendors, AR and AP aging, multi-level approvals, limits, separation of duties | Verified in the database |
 | Multi-currency: no combining without a documented rate | Verified (consolidation flags missing rates and never guesses) |
 | Banking | Read-only placeholder. No bank connection exists and none is simulated. |
@@ -29,7 +31,7 @@ This file is the honest status. "Verified" means a test I ran passed. "Built, no
 | Legal and documents: private storage, versions, download permission, short-lived links, audit, expiry alerts | Rules and policy verified. **Not verified against real Supabase Storage.** |
 | Engineering: milestones tables, releases, deployments, incidents, technical docs, automatic alerts | Alert triggers verified; screens built. Milestones have tables but no screen yet. |
 | Media and marketing: campaigns, editorial workflow through the CMS | Built, not verified in a browser |
-| Reports: daily, weekly, monthly, annual, schedules, email, deadline and expiry reminders | Built; period logic unit-tested. **Department-specific reports are not built.** |
+| Reports: daily, weekly, monthly, annual, department, schedules, email, deadline, expiry and workflow-overdue reminders | Built; period logic unit-tested. Department reports are authorized per department. |
 | Customer portal incl. support requests with strict isolation | Isolation verified in the database; pages smoke-tested |
 | Security: rate-limited sign-in, MFA, session revocation, CSRF origin check, input validation, audit logging, private files, signed integrations | Built; the main controls verified by tests |
 

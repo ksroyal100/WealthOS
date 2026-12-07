@@ -14,7 +14,7 @@ export function errMsg(e: unknown): string {
   if (x?.code === '23514') return 'One of the values is not allowed.';
   if (x?.code === '23503') return 'A linked record is missing.';
   if (x?.code === '42501') return 'You do not have permission to do this.';
-  if (x?.message && x.message.length < 220 && !/^[{<]/.test(x.message) && x.code !== '42P01') return x.message;
+  if (x?.message && x.message.length < 220 && !/^[{<]/.test(x.message) && (!x.code || x.code === 'P0001')) return x.message;   // never echo driver/PostgREST internals
   return 'Something went wrong. Please try again.';
 }
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+const httpUrl = z.string().url().refine((u) => /^https?:\/\//i.test(u), 'must start with http:// or https://');
 
 export const metricsPayload = z.object({
   day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -30,13 +31,14 @@ export const productInput = z.object({
   name: z.string().min(2).max(80),
   description: z.string().max(500).optional(),
   category: z.string().max(60).optional(),
-  website_url: z.string().url().optional().or(z.literal('')),
-  app_url: z.string().url().optional().or(z.literal('')),
+  website_url: httpUrl.optional().or(z.literal('')),
+  app_url: httpUrl.optional().or(z.literal('')),
 });
 
 export const projectInput = z.object({
   name: z.string().min(2).max(120), description: z.string().max(1000).optional(),
   due_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal('')),
+  org_unit: z.string().regex(/^[a-z0-9-]{2,60}$/).optional().or(z.literal('')),
 });
 export const taskInput = z.object({
   project_id: z.string().uuid(), title: z.string().min(2).max(200),

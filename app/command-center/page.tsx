@@ -6,6 +6,7 @@ import { resolveAlert } from '@/lib/cc/actions';
 import { summarizeLedger } from '@/lib/cc/report-core';
 import { companyKpis, monthOverMonth } from '@/lib/cc/kpis';
 import MetricsChart from '@/components/metrics-chart';
+import Pulse from '@/components/cc/pulse';
 
 export const dynamic = 'force-dynamic';
 const when = (d: string | null) => (d ? new Date(d).toUTCString() : 'never');
@@ -69,6 +70,8 @@ export default async function Overview() {
         </dl>
         {k.mrr == null && <p className="mt-3 text-sm text-[#9A6410]">No product has reported MRR yet. Connect Finora metrics to see growth figures.</p>}
       </Card>
+
+      <Pulse staff={staff} />
 
       <Card title="Products">
         <ul className="divide-y divide-[#EEF1F4]">

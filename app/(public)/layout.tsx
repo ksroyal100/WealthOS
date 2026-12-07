@@ -1,3 +1,4 @@
+import { jsonLd } from '@/lib/json-ld';
 import './public.css';
 import { SiteHeader, SiteFooter } from '@/components/site-chrome';
 import RevealObserver from '@/components/reveal-observer';
@@ -19,7 +20,7 @@ export default async function PublicLayout({ children }: { children: React.React
   try { products = await headerProducts(); } catch { /* menu simply shows no products */ }
   return (
     <div className="wos min-h-screen">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
       <a href="#main" className="skip">Skip to main content</a>
       <SiteHeader products={products} />
       <main id="main">{children}</main>

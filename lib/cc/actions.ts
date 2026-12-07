@@ -49,7 +49,10 @@ export async function createProject(fd: FormData) {
   const s = await guard('projects', 'create');
   const v = projectInput.parse(form(fd));
   const db = admin();
-  const { data, error } = await db.from('projects').insert({ ...blank(v), owner_id: s.userId }).select('id').single();
+  const { org_unit, ...rest } = v as typeof v & { org_unit?: string };
+  let org_unit_id: string | null = null;
+  if (org_unit) { const u = await db.from('org_units').select('id').eq('slug', org_unit).maybeSingle(); org_unit_id = u.data?.id ?? null; }
+  const { data, error } = await db.from('projects').insert({ ...blank(rest), owner_id: s.userId, org_unit_id }).select('id').single();
   if (error) throw new Error('Could not create project');
   await db.from('project_members').insert({ project_id: data.id, user_id: s.userId });
   await log(s.userId, 'create', 'project', data.id);
